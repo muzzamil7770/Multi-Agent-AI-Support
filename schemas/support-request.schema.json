@@ -1,0 +1,19 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"SupportRequest",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["request_id","tenant_id","message","channel","received_at"],
+  "properties":{
+    "request_id":{"type":"string","minLength":8,"maxLength":128},
+    "tenant_id":{"type":"string","minLength":1,"maxLength":128},
+    "conversation_id":{"type":"string","maxLength":128},
+    "customer_ref":{"type":"string","maxLength":128},
+    "message":{"type":"string","minLength":1,"maxLength":12000},
+    "channel":{"type":"string","enum":["web","email","helpdesk","api","demo"]},
+    "locale":{"type":"string","default":"en"},
+    "received_at":{"type":"string","format":"date-time"},
+    "idempotency_key":{"type":"string","maxLength":256},
+    "metadata":{"type":"object"}
+  }
+}
