@@ -16,6 +16,7 @@ services:
       retries: 10
     networks: [private]
   qdrant:
+    ports: ["127.0.0.1:6333:6333"]
     image: qdrant/qdrant:v1.13.6
     restart: unless-stopped
     volumes: [qdrant_data:/qdrant/storage]
