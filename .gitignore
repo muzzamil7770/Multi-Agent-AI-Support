@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+.n8n/
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+coverage/
