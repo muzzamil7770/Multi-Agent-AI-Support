@@ -1,86 +1,49 @@
-# Multi-Agent AI Support
+# Multi-Agent AI Support & Knowledge Intelligence
 
-**Advanced, source-grounded customer-support orchestration with n8n, specialized AI agents, deterministic controls and human escalation.**
+**Advanced self-hosted support automation with specialist AI agents, tenant-scoped knowledge retrieval, deterministic safety gates, PostgreSQL auditability and human escalation.**
 
-> **Development status:** An integrated n8n demonstration workflow is now included. It has been structurally validated as JSON, but has not yet been imported or end-to-end tested in the user's n8n instance. It is not a production deployment or compliance certification.
+> **Status:** Production-oriented implementation baseline. It is not yet deployed, imported or end-to-end validated in the owner's environment. It is not a certified or live production service.
 
-## Mission
-Build a traceable support orchestration system for request classification, permission-aware knowledge retrieval, evidence-grounded responses, policy enforcement, confidence checks, human escalation and operational visibility.
-
-**Core engineering principle:** AI agents interpret and draft; deterministic workflow logic controls validation and routing.
-
-## Integrated n8n workflow
-
-Start with [workflows/01-multi-agent-ai-support-complete.json](workflows/01-multi-agent-ai-support-complete.json). This single 16-node workflow includes:
-- Webhook ingress, request validation and normalization
-- AI classification agent
-- Static demonstration knowledge retrieval
-- Deterministic policy and risk evaluation
-- Human-review routing
-- AI response-synthesis agent
-- Deterministic source-citation and confidence gate
-- Safe webhook responses for invalid, review, provider-error and validated-draft outcomes
-
-Follow [workflows/01-setup-and-validation.md](workflows/01-setup-and-validation.md) to import and configure the workflow. Use [test-data/workflow-smoke-tests.json](test-data/workflow-smoke-tests.json) for synthetic tests.
-
-**Important boundaries:** The included knowledge base is a small static demo dataset, not a live vector database or tenant-aware knowledge service. The workflow returns a validated draft; it does not send customer messages, create helpdesk tickets, persist audit events to PostgreSQL or provide a complete production human-review queue. Those capabilities require additional implementation, credentials and end-to-end testing.
+## Included
+- Main integrated support workflow: authenticated webhook, validation, basic redaction, idempotency persistence, Ollama classification/embeddings, tenant/status-filtered Qdrant retrieval, policy gates, grounded response synthesis, citation/confidence validation, PostgreSQL state/audit persistence and safe responses.
+- Separate authenticated knowledge-ingestion workflow.
+- Self-hosted Docker Compose stack: n8n, PostgreSQL, Qdrant and Ollama.
+- Database schema, Qdrant initialization, synthetic test matrix and operational runbooks.
 
 ## Architecture
 ```mermaid
 flowchart TD
- A[Webhook] --> B[Validate and normalize]
- B --> C[Classification Agent]
- C --> D[Knowledge Retrieval]
- D --> E[Policy and Risk Gate]
- E --> F{Human review required?}
- F -->|Yes| G[Review response]
- F -->|No| H[Response Synthesis Agent]
- H --> I[Confidence and Citation Gate]
- I --> J{Validated?}
- J -->|Yes| K[Validated draft response]
- J -->|No| G
+ A[Authenticated webhook] --> B[Validate and redact]
+ B --> C[PostgreSQL idempotency]
+ C --> D[Classification agent - Ollama]
+ D --> E[Query embedding - Ollama]
+ E --> F[Qdrant tenant-scoped retrieval]
+ F --> G[Deterministic policy gate]
+ G -->|Review| H[PostgreSQL review + audit]
+ G -->|Eligible| I[Grounded response agent]
+ I --> J[Deterministic citation/confidence gate]
+ J -->|Pass| K[Persist validated draft]
+ J -->|Fail| H
+ K --> L[Return draft - not auto-send]
 ```
 
-## Specialist components
+## Quick start
+1. Read [production deployment](docs/production-deployment.md).
+2. Copy `deployment/.env.production.example` to a private `.env`; generate unique secrets.
+3. Start services with Docker Compose from the deployment directory.
+4. Initialize the Qdrant 768-dimensional collection and pull Ollama models.
+5. Apply `database/schema.sql`.
+6. Import both workflows and bind Header Auth and PostgreSQL credentials.
+7. Ingest reviewed knowledge and execute the full test matrix before activation.
 
-| Component | Responsibility | Authority |
-|---|---|---|
-| Classification Agent | Intent, category, urgency, sentiment and language | Advisory |
-| Knowledge Retrieval Agent | Approved source excerpts | Read-only |
-| Policy & Risk Evaluator | Sensitive/high-impact detection and review flags | Advisory; deterministic policy overrides |
-| Response Synthesis Agent | Draft answers grounded in evidence | Draft only |
-| Validation Gate | Schema, citations and confidence threshold | Deterministic |
-| Human Reviewer | Approve, edit, reject or escalate | Human authority |
-| Orchestrator | Sequencing and routing | Workflow control |
+## Safety model
+AI does not issue refunds, change permissions, perform destructive actions or send customer messages. It drafts only. Critical/security/high-impact indicators, missing evidence, model failures or failed validation route to review. Tenant isolation depends on verified identity and must be enforced at ingress and every retrieval boundary.
 
-Agents cannot independently issue refunds, change permissions, access unauthorized tenant data or perform irreversible actions.
+## Important limits
+Regex redaction is not complete DLP. Sample policy rules are not a complete compliance engine. Confidence is model-supplied, not calibrated. Human review persistence exists, but a secure reviewer UI/queue and reviewer identity provider must be integrated. Test on your target n8n version; node credentials are placeholders.
 
-## Repository map
-- `docs/architecture.md` — architecture, sequence and decision policy.
-- `docs/agents.md` — detailed agent responsibilities, prompts and contracts.
-- `docs/security.md` — trust boundaries, privacy, secrets and threat controls.
-- `docs/testing.md` — acceptance criteria and synthetic test matrix.
-- `docs/operations.md` — deployment, monitoring, retry and recovery.
-- `schemas/` — request and agent-output JSON contracts.
-- `prompts/` — versioned prompt templates.
-- `database/` — PostgreSQL reference schema.
-- `test-data/` — synthetic fixtures and workflow smoke tests.
-- `workflows/` — n8n workflow exports and implementation status.
-
-## Technology direction
-n8n orchestration; PostgreSQL state and audit; approved vector/hybrid knowledge retrieval; LLM provider credentials stored in n8n; least-privilege helpdesk/CRM adapters; and a human approval queue. Vendor integrations are not claimed complete until implemented and tested.
-
-## Security and portfolio integrity
-- Configure credentials inside n8n; never commit secrets.
-- Use synthetic data and sanitized screenshots.
-- Enforce tenant authorization and document-level access controls before production.
-- Clearly distinguish planned, implemented and tested capabilities.
-- Publish real execution evidence and reproducible test results only after running them.
-- Never fabricate client outcomes, metrics, reviews, certifications or compliance status.
-- Do not label an untested workflow enterprise-ready or production-ready.
-
-## Definition of done
-A production candidate must pass [docs/testing.md](docs/testing.md), including duplicate-event handling, unsupported-question escalation, citation validation, prompt-injection resistance, tenant isolation and delivery-failure recovery. The current integrated demo is not yet at that stage.
+## Portfolio integrity
+Use [test matrix](test-data/production-test-matrix.json), [portfolio evidence checklist](docs/portfolio-evidence.md) and [readiness gates](docs/production-readiness.md). Publish only real n8n execution screenshots with secrets and personal data hidden. Never claim deployment, certifications, customer outcomes or test results not demonstrated.
 
 ## License
-MIT. See [LICENSE](LICENSE).
+MIT.
