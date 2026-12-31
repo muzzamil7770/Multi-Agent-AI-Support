@@ -101,7 +101,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "INSERT INTO support_requests (tenant_id,request_id,idempotency_key,channel,message_redacted,status,correlation_id) VALUES ($1,$2,$3,$4,$5,'PROCESSING',$6::uuid) ON CONFLICT (tenant_id,idempotency_key) DO NOTHING RETURNING id,tenant_id,request_id,status,correlation_id;",
+        "query": "INSERT INTO support_requests (tenant_id,request_id,idempotency_key,channel,message_redacted,status,correlation_id) VALUES ($1,$2,$3,$4,$5,'PROCESSING',$6::uuid) ON CONFLICT (tenant_id,idempotency_key) DO UPDATE SET updated_at=support_requests.updated_at RETURNING id,tenant_id,request_id,status,correlation_id,(xmax=0) AS inserted;",
         "options": {
           "queryReplacement": "={{ [$json.tenant_id,$json.request_id,$json.idempotency_key,$json.channel,$json.message,$json.correlation_id] }}"
         }
@@ -132,7 +132,7 @@
           "conditions": [
             {
               "id": "inserted",
-              "leftValue": "={{ $json.id }}",
+              "leftValue": "={{ $json.inserted }}",
               "rightValue": "",
               "operator": {
                 "type": "string",
@@ -321,7 +321,7 @@
       ],
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ {ok:true,status:'human_review_required',request_id:$json.request_id,category:$json.classification.category,urgency:$json.classification.urgency,evidence_count:$json.evidence.length,reason:'Policy, confidence or evidence gate requires a human.'} }}",
+        "responseBody": "={{ {ok:true,status:'human_review_required',request_id:$('Normalize Evidence & Decide Route').first().json.request_id,category:$('Normalize Evidence & Decide Route').first().json.classification.category,urgency:$('Normalize Evidence & Decide Route').first().json.classification.urgency,evidence_count:$('Normalize Evidence & Decide Route').first().json.evidence.length,reason:'Policy, confidence or evidence gate requires a human.'} }}",
         "options": {
           "responseCode": 202
         }
@@ -429,7 +429,7 @@
       ],
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ {ok:true,status:'draft_ready',request_id:$json.request_id,answer:$json.answer,source_ids:$json.source_ids,confidence:$json.confidence,delivery:'not_sent_human_approval_required'} }}",
+        "responseBody": "={{ {ok:true,status:'draft_ready',request_id:$('Validate Draft & Citations').first().json.request_id,answer:$('Validate Draft & Citations').first().json.answer,source_ids:$('Validate Draft & Citations').first().json.source_ids,confidence:$('Validate Draft & Citations').first().json.confidence,delivery:'not_sent_human_approval_required'} }}",
         "options": {
           "responseCode": 200
         }
